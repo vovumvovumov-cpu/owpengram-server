@@ -19,6 +19,14 @@ Google OAuth authenticates a Google identity; it does not itself create an Owpen
 7. The bridge returns a short-lived, opaque, single-use login grant bound to the current MTProto auth-key/session challenge. Desktop submits it using a dedicated MTProto auth method. The server consumes the grant and calls the existing `AuthService.BindVerifiedLogin` for the resolved user ID, completing the normal MTProto authorization.
 8. The desktop receives the standard authorization result and continues through existing updates/session handling.
 
+## Implemented foundation in this branch
+
+- Added `internal/googleoidc`: a reusable Google ID-token verifier that accepts RS256 only, refreshes Google JWKS keys, checks signature, issuer, audience/authorized party, expiry/issued-at, exact OAuth nonce, non-empty stable `sub`, and `email_verified=true`.
+- Added focused tests for valid tokens, signature tampering, wrong issuer/audience, unverified email, expiry, future issue time, and multi-audience `azp` handling.
+- Added a focused GitHub Actions workflow running `go test -race ./internal/googleoidc`.
+
+This verifier is not yet wired into the website callback or OwpenGram login path. It is a security primitive, not an end-to-end Google login implementation.
+
 ## Required server-side work
 
 - Add a durable Google identity store keyed by the exact OIDC `sub`, with a unique constraint. Email is profile metadata, not the primary key.
