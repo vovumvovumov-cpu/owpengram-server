@@ -8,7 +8,6 @@ import (
 	"crypto"
 	"crypto/rsa"
 	"crypto/sha256"
-	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -254,5 +253,5 @@ func (v *Verifier) key(ctx context.Context, kid string, force bool) (*rsa.Public
 	if key := keys[kid]; key != nil {
 		return key, nil
 	}
-	return nil, x509.ErrNotSupported
+	return nil, errors.New("google oidc: signing key id not found")
 }
