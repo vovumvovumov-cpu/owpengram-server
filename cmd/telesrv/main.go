@@ -1628,6 +1628,8 @@ func run(logger *zap.Logger) error {
 			CodeLength:   cfg.LoginEmailCodeLength,
 			Store:        accountService,
 			Sender:       loginEmailSender,
+			TestMode:      cfg.EmailSignupTestMode,
+			TestFixedCode: cfg.EmailSignupTestFixedCode,
 		}),
 		auth.WithEmailSignup(cfg.EmailSignupEnable),
 		auth.WithEmailSignupPhonePrefixes(cfg.EmailSignupPhonePrefixes))
