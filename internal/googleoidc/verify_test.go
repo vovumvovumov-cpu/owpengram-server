@@ -83,11 +83,11 @@ func TestVerifierRequiresAuthorizedPartyForMultipleAudiences(t *testing.T) {
 		"sub": "google-sub-123", "nonce": "nonce-123", "email": "person@example.com", "email_verified": true,
 		"iat": now.Unix(), "exp": now.Add(time.Hour).Unix(),
 	}
-	if _, err := verifier.Verify(context.Background(), signedToken(t, key, "kid-1", claims)); err == nil {
+	if _, err := verifier.Verify(context.Background(), signedToken(t, key, "kid-1", claims), "nonce-123"); err == nil {
 		t.Fatal("multi-audience token without azp was accepted")
 	}
 	claims["azp"] = "zentrogram-client"
-	if _, err := verifier.Verify(context.Background(), signedToken(t, key, "kid-1", claims)); err != nil {
+	if _, err := verifier.Verify(context.Background(), signedToken(t, key, "kid-1", claims), "nonce-123"); err != nil {
 		t.Fatalf("valid azp token rejected: %v", err)
 	}
 }
