@@ -23,10 +23,10 @@ func TestVerifierAcceptsVerifiedGoogleIdentity(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Second)
 	token := signedToken(t, key, "kid-1", map[string]any{
 		"iss": "https://accounts.google.com", "aud": "zentrogram-client",
-		"sub": "google-sub-123", "email": "Person@Example.com", "email_verified": true,
+		"sub": "google-sub-123", "nonce": "nonce-123", "email": "Person@Example.com", "email_verified": true,
 		"iat": now.Unix(), "exp": now.Add(time.Hour).Unix(),
 	})
-	claims, err := verifier.Verify(context.Background(), token)
+	claims, err := verifier.Verify(context.Background(), token, "nonce-123")
 	if err != nil {
 		t.Fatalf("Verify() error = %v", err)
 	}
@@ -41,7 +41,7 @@ func TestVerifierRejectsUntrustedClaimsAndTampering(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Second)
 	base := map[string]any{
 		"iss": "https://accounts.google.com", "aud": "zentrogram-client",
-		"sub": "google-sub-123", "email": "person@example.com", "email_verified": true,
+		"sub": "google-sub-123", "nonce": "nonce-123", "email": "person@example.com", "email_verified": true,
 		"iat": now.Unix(), "exp": now.Add(time.Hour).Unix(),
 	}
 	cases := []struct {
@@ -61,7 +61,7 @@ func TestVerifierRejectsUntrustedClaimsAndTampering(t *testing.T) {
 			for k, v := range base { claims[k] = v }
 			tc.edit(claims)
 			token := signedToken(t, key, "kid-1", claims)
-			if _, err := verifier.Verify(context.Background(), token); err == nil {
+			if _, err := verifier.Verify(context.Background(), token, "nonce-123"); err == nil {
 				t.Fatal("Verify() unexpectedly accepted invalid claims")
 			}
 		})
@@ -69,7 +69,7 @@ func TestVerifierRejectsUntrustedClaimsAndTampering(t *testing.T) {
 	token := signedToken(t, key, "kid-1", base)
 	parts := strings.Split(token, ".")
 	parts[1] = base64.RawURLEncoding.EncodeToString([]byte(`{"iss":"https://accounts.google.com"}`))
-	if _, err := verifier.Verify(context.Background(), strings.Join(parts, ".")); err == nil {
+	if _, err := verifier.Verify(context.Background(), strings.Join(parts, "."), "nonce-123"); err == nil {
 		t.Fatal("Verify() unexpectedly accepted modified payload")
 	}
 }
@@ -80,7 +80,7 @@ func TestVerifierRequiresAuthorizedPartyForMultipleAudiences(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Second)
 	claims := map[string]any{
 		"iss": "accounts.google.com", "aud": []string{"zentrogram-client", "other-client"},
-		"sub": "google-sub-123", "email": "person@example.com", "email_verified": true,
+		"sub": "google-sub-123", "nonce": "nonce-123", "email": "person@example.com", "email_verified": true,
 		"iat": now.Unix(), "exp": now.Add(time.Hour).Unix(),
 	}
 	if _, err := verifier.Verify(context.Background(), signedToken(t, key, "kid-1", claims)); err == nil {
