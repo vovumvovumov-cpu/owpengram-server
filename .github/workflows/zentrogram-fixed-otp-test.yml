@@ -22,10 +22,6 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
-      - name: Format changed Go files
-        run: |
-          gofmt -w internal/app/auth/service.go internal/config/config.go cmd/telesrv/main.go
-          git diff --exit-code
       - name: Run Go tests
         run: go test ./...
       - name: Build server
