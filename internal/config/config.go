@@ -257,6 +257,10 @@ type Config struct {
 	// 发到解码出的邮箱而非发短信。要求该通道配置可用（与 LoginEmailEnable 共用同一组
 	// TELESRV_SMTP_* / TELESRV_OTP_WEBHOOK_* 变量）。
 	EmailSignupEnable bool
+	// EmailSignupTestMode enables a fixed OTP only for synthetic email-signup identities.
+	// Never enable on a public/production server.
+	EmailSignupTestMode      bool
+	EmailSignupTestFixedCode string
 	// EmailSignupPhonePrefixes 是账号实际可见的 users.phone 短号码
 	// （domain.NewEmailSignupDisplayPhone）随机选用的号段前缀列表，逗号分隔，
 	// 默认仅 "888"。注意这与合成 wire 号码（domain.EncodeEmailPhone，sendCode
@@ -1136,6 +1140,8 @@ func Load() (Config, error) {
 		LoginEmailEnable:            envBoolOr("TELESRV_LOGIN_EMAIL_ENABLE", false),
 		LoginEmailRequireSetup:      envBoolOr("TELESRV_LOGIN_EMAIL_REQUIRE_SETUP", false),
 		EmailSignupEnable:           envBoolOr("TELESRV_EMAIL_SIGNUP_ENABLE", false),
+		EmailSignupTestMode:         envBoolOr("TELESRV_EMAIL_SIGNUP_TEST_MODE", false),
+		EmailSignupTestFixedCode:    envOr("TELESRV_EMAIL_SIGNUP_TEST_FIXED_CODE", "66666"),
 		EmailSignupPhonePrefixes:    envListOr("TELESRV_EMAIL_SIGNUP_PHONE_PREFIXES", []string{"888"}),
 		LoginEmailCodeLength:        envIntOr("TELESRV_LOGIN_EMAIL_CODE_LENGTH", 6),
 		PhoneCodeDeliveryProvider:   strings.ToLower(strings.TrimSpace(envOr("TELESRV_PHONE_CODE_DELIVERY_PROVIDER", "development"))),
