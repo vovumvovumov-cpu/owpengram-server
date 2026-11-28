@@ -9,11 +9,9 @@ import (
 	"crypto/tls"
 	"encoding/base64"
 	"encoding/json"
-	"fmt"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -128,5 +126,3 @@ func signedToken(t *testing.T, key *rsa.PrivateKey, kid string, claims map[strin
 	return unsigned + "." + base64.RawURLEncoding.EncodeToString(signature)
 }
 
-var _ = fmt.Sprintf
-var _ = strconv.Itoa
