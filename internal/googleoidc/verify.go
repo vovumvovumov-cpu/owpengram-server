@@ -79,7 +79,7 @@ type tokenClaims struct {
 	Issuer        string          `json:"iss"`
 	Audience      json.RawMessage `json:"aud"`
 	Authorized    string          `json:"azp"`
-\tNonce         string          `json:"nonce"`
+	Nonce         string          `json:"nonce"`
 	Subject       string          `json:"sub"`
 	Email         string          `json:"email"`
 	EmailVerified bool            `json:"email_verified"`
@@ -156,7 +156,7 @@ func (v *Verifier) Verify(ctx context.Context, raw, expectedNonce string) (Claim
 	if (claims.Issuer != "https://accounts.google.com" && claims.Issuer != "accounts.google.com") ||
 		!validAudience(claims.Audience, v.clientID, claims.Authorized) ||
 		strings.TrimSpace(claims.Subject) == "" || len(claims.Subject) > 255 ||
-\t\texpectedNonce == "" || claims.Nonce == "" || claims.Nonce != expectedNonce ||
+		expectedNonce == "" || claims.Nonce == "" || claims.Nonce != expectedNonce ||
 		strings.TrimSpace(claims.Email) == "" || len(claims.Email) > 320 ||
 		!claims.EmailVerified || claims.IssuedAt <= 0 || claims.ExpiresAt <= 0 {
 		return Claims{}, ErrInvalidToken
@@ -190,12 +190,12 @@ func validAudience(raw json.RawMessage, expected, authorized string) bool {
 	}
 	// A token with multiple audiences must carry azp equal to this client.
 	if !found {
-\t\treturn false
-\t}
-\tif len(many) > 1 {
-\t\treturn authorized == expected
-\t}
-\treturn authorized == "" || authorized == expected
+		return false
+	}
+	if len(many) > 1 {
+		return authorized == expected
+	}
+	return authorized == "" || authorized == expected
 }
 
 func (v *Verifier) key(ctx context.Context, kid string, force bool) (*rsa.PublicKey, error) {
