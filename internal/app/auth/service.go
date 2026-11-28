@@ -100,7 +100,7 @@ type Service struct {
 	loginEmailEnabled      bool
 	loginEmailRequireSetup bool
 	loginEmailCodeLength   int
-	emailSignupTestMode    bool
+	emailSignupTestMode      bool
 	emailSignupTestFixedCode string
 	// emailSignupEnabled 打开后，888 前缀的合成号码（domain.EncodeEmailPhone）
 	// 在 sendCode 阶段直接解码出邮箱、复用登录邮箱同一投递通道发码，与
