@@ -2042,6 +2042,14 @@ func validateLoginEmailConfig(cfg Config) error {
 	if cfg.LoginEmailCodeLength < 4 || cfg.LoginEmailCodeLength > 10 {
 		return fmt.Errorf("TELESRV_LOGIN_EMAIL_CODE_LENGTH must be between 4 and 10")
 	}
+	if cfg.EmailSignupTestMode {
+		if !cfg.EmailSignupEnable {
+			return fmt.Errorf("TELESRV_EMAIL_SIGNUP_TEST_MODE requires TELESRV_EMAIL_SIGNUP_ENABLE=true")
+		}
+		if len(cfg.EmailSignupTestFixedCode) != cfg.LoginEmailCodeLength || !isDigitsOnly(cfg.EmailSignupTestFixedCode) {
+			return fmt.Errorf("TELESRV_EMAIL_SIGNUP_TEST_FIXED_CODE must contain exactly TELESRV_LOGIN_EMAIL_CODE_LENGTH digits")
+		}
+	}
 	switch cfg.SMTPTLSMode {
 	case "", "starttls", "tls", "none":
 	default:
