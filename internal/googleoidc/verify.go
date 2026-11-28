@@ -186,7 +186,7 @@ func validAudience(raw json.RawMessage, expected, authorized string) bool {
 		}
 	}
 	// A token with multiple audiences must carry azp equal to this client.
-	return found && len(many) > 1 && authorized == expected || found && len(many) == 1 && (authorized == "" || authorized == expected)
+	if !found {\n\t\treturn false\n\t}\n\tif len(many) > 1 {\n\t\treturn authorized == expected\n\t}\n\treturn authorized == "" || authorized == expected
 }
 
 func (v *Verifier) key(ctx context.Context, kid string, force bool) (*rsa.PublicKey, error) {
@@ -206,7 +206,7 @@ func (v *Verifier) key(ctx context.Context, kid string, force bool) (*rsa.Public
 		return nil, fmt.Errorf("fetch google jwks: %w", err)
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
+	if resp.StatusCode != http.StatusOK || resp.Request == nil || resp.Request.URL.Scheme != "https" {
 		return nil, fmt.Errorf("fetch google jwks: http status %d", resp.StatusCode)
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, defaultMaxBody+1))
