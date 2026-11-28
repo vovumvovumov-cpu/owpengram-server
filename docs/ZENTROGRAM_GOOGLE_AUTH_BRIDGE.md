@@ -67,3 +67,23 @@ This verifier is not yet wired into the website callback or OwpenGram login path
 ## Deployment gates
 
 Google login must remain marked unavailable until all acceptance tests pass, website and server signing keys are configured, Google OAuth redirect URIs are registered, TLS is enabled, and a staging end-to-end login has succeeded. No draft PR in this branch should be merged as a claim of production readiness.
+
+## Confirmed OwpenGram integration seam (repository inspection)
+
+The existing MTProto login path already contains the server-side authorization transition needed after a strong external identity proof:
+
+- `internal/rpc/auth.go:onAuthFinishPasskeyLogin` verifies a passkey assertion, calls `r.deps.Auth.BindVerifiedLogin(ctx, r.authzFromCtx(ctx), userID)`, then updates the auth-user cache and binds the live session with `setAuthUserCache` / `bindSessionUser`.
+- `internal/rpc/deps.go:AuthService` exposes `BindVerifiedLogin`, `Authorization`, and `AuthKeyClientInfo`. The Google flow must reuse this authorization transition only after the one-time handoff has been verified and consumed.
+- `internal/app/auth/service.go:BindVerifiedLogin` loads the target user, rejects missing/deleted/system users, clears password-pending state, and delegates to the existing durable auth-key bind operation.
+- `internal/telegramloginhttp/handler.go` demonstrates the server's public HTTP adapter pattern: a dedicated package owns a private `http.ServeMux`, validates dependencies in `NewHandler`, and is mounted by the server. It is an OIDC provider for Telegram Login, not a Google sign-in callback and must not be mistaken for one.
+- Passkey's durable credential store is separate from its short-lived in-memory challenge store (`internal/store/passkey.go`, wired in `cmd/telesrv/main.go`). Google identity mapping and handoff consumption need durable, uniqueness-enforced storage; the in-memory passkey challenge implementation is not an acceptable substitute for cross-instance one-time grants.
+
+### Required implementation order
+
+1. Add a durable Google identity store with a unique index on Google `sub`, and an explicit account-linking policy. Do not silently link by email, even when Google reports it verified.
+2. Add durable one-time handoff/grant records with expiry, unique `jti`, atomic consume, and binding to the initiating MTProto authorization key. A grant must not be transferable to another key or replayable on another server instance.
+3. Add a dedicated HTTP callback/consume adapter that invokes the existing Google ID-token verifier and creates the signed handoff only after validating server-side OAuth state and nonce.
+4. Add a dedicated MTProto auth method for exchanging the one-time grant. On success, resolve/create the mapped Zentrogram user and reuse the same authorization/session finalization sequence as `onAuthFinishPasskeyLogin`; never accept a browser-supplied user ID.
+5. Add race, replay, expiry, wrong-auth-key, cross-instance, deleted-user, and account-linking tests before changing Desktop UI.
+
+No Google-to-MTProto account mapping, one-time grant storage, HTTP callback, MTProto RPC method, or Desktop integration is implemented by this PR yet. The verifier is a tested foundation only.
