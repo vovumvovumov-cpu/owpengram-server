@@ -152,8 +152,7 @@ func (v *Verifier) Verify(ctx context.Context, raw string) (Claims, error) {
 	}
 	now := v.now()
 	if (claims.Issuer != "https://accounts.google.com" && claims.Issuer != "accounts.google.com") ||
-		!validAudience(claims.Audience, v.clientID) ||
-		(claims.Authorized != "" && claims.Authorized != v.clientID) ||
+		!validAudience(claims.Audience, v.clientID, claims.Authorized) ||
 		strings.TrimSpace(claims.Subject) == "" || len(claims.Subject) > 255 ||
 		strings.TrimSpace(claims.Email) == "" || len(claims.Email) > 320 ||
 		!claims.EmailVerified || claims.IssuedAt <= 0 || claims.ExpiresAt <= 0 {
@@ -171,10 +170,10 @@ func (v *Verifier) Verify(ctx context.Context, raw string) (Claims, error) {
 	}, nil
 }
 
-func validAudience(raw json.RawMessage, expected string) bool {
+func validAudience(raw json.RawMessage, expected, authorized string) bool {
 	var single string
 	if json.Unmarshal(raw, &single) == nil {
-		return single == expected
+		return single == expected && (authorized == "" || authorized == expected)
 	}
 	var many []string
 	if json.Unmarshal(raw, &many) != nil || len(many) == 0 {
@@ -186,9 +185,8 @@ func validAudience(raw json.RawMessage, expected string) bool {
 			found = true
 		}
 	}
-	// A token with multiple audiences must carry azp; the caller checks azp
-	// against the configured client ID before accepting it.
-	return found
+	// A token with multiple audiences must carry azp equal to this client.
+	return found && len(many) > 1 && authorized == expected || found && len(many) == 1 && (authorized == "" || authorized == expected)
 }
 
 func (v *Verifier) key(ctx context.Context, kid string, force bool) (*rsa.PublicKey, error) {
