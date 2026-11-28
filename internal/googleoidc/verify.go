@@ -78,7 +78,7 @@ type tokenHeader struct {
 type tokenClaims struct {
 	Issuer        string          `json:"iss"`
 	Audience      json.RawMessage `json:"aud"`
-	Authorized    string          `json:"azp"`
+	Authorized    string          `json:"azp"`\n\tNonce         string          `json:"nonce"`
 	Subject       string          `json:"sub"`
 	Email         string          `json:"email"`
 	EmailVerified bool            `json:"email_verified"`
@@ -113,7 +113,7 @@ func NewVerifier(cfg Config) (*Verifier, error) {
 	return &Verifier{clientID: cfg.ClientID, jwksURL: cfg.JWKSURL, client: cfg.HTTPClient, now: cfg.Now, skew: cfg.ClockSkew}, nil
 }
 
-func (v *Verifier) Verify(ctx context.Context, raw string) (Claims, error) {
+// Verify validates the Google ID token and requires the nonce generated for this OAuth attempt.\nfunc (v *Verifier) Verify(ctx context.Context, raw, expectedNonce string) (Claims, error) {
 	parts := strings.Split(raw, ".")
 	if len(parts) != 3 || len(raw) > 32<<10 {
 		return Claims{}, ErrInvalidToken
@@ -153,7 +153,7 @@ func (v *Verifier) Verify(ctx context.Context, raw string) (Claims, error) {
 	now := v.now()
 	if (claims.Issuer != "https://accounts.google.com" && claims.Issuer != "accounts.google.com") ||
 		!validAudience(claims.Audience, v.clientID, claims.Authorized) ||
-		strings.TrimSpace(claims.Subject) == "" || len(claims.Subject) > 255 ||
+		strings.TrimSpace(claims.Subject) == "" || len(claims.Subject) > 255 ||\n\t\texpectedNonce == "" || claims.Nonce == "" || claims.Nonce != expectedNonce ||
 		strings.TrimSpace(claims.Email) == "" || len(claims.Email) > 320 ||
 		!claims.EmailVerified || claims.IssuedAt <= 0 || claims.ExpiresAt <= 0 {
 		return Claims{}, ErrInvalidToken
