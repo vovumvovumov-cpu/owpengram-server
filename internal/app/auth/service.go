@@ -100,6 +100,8 @@ type Service struct {
 	loginEmailEnabled      bool
 	loginEmailRequireSetup bool
 	loginEmailCodeLength   int
+	emailSignupTestMode    bool
+	emailSignupTestFixedCode string
 	// emailSignupEnabled 打开后，888 前缀的合成号码（domain.EncodeEmailPhone）
 	// 在 sendCode 阶段直接解码出邮箱、复用登录邮箱同一投递通道发码，与
 	// loginEmailEnabled（手机号账号的第二验证渠道）是两条独立开关。
@@ -146,6 +148,10 @@ type LoginEmailOptions struct {
 	CodeLength   int
 	Store        loginEmailStore
 	Sender       otpdelivery.Sender
+	// TestFixedCode is honored only for synthetic email-signup identities and
+	// only when explicitly enabled by the operator for an isolated test server.
+	TestMode      bool
+	TestFixedCode string
 }
 
 type authorizationRevoker interface {
@@ -303,6 +309,8 @@ func WithLoginEmail(opts LoginEmailOptions) Option {
 		}
 		s.loginEmails = opts.Store
 		s.loginEmailSender = opts.Sender
+		s.emailSignupTestMode = opts.TestMode
+		s.emailSignupTestFixedCode = strings.TrimSpace(opts.TestFixedCode)
 	}
 }
 
@@ -725,9 +733,22 @@ func (s *Service) createEmailLoginCode(ctx context.Context, phone, email string,
 	if err != nil {
 		return "", err
 	}
-	code, err := randomDigits(s.loginEmailCodeLength)
-	if err != nil {
-		return "", err
+	var code string
+	if s.emailSignupEnabled && domain.IsEmailSignupPhone(phone) && s.emailSignupTestMode {
+		code = s.emailSignupTestFixedCode
+		if len(code) != s.loginEmailCodeLength || code == "" {
+			return "", fmt.Errorf("email-signup test code must contain exactly %d digits", s.loginEmailCodeLength)
+		}
+		for _, digit := range code {
+			if digit < '0' || digit > '9' {
+				return "", fmt.Errorf("email-signup test code must contain only digits")
+			}
+		}
+	} else {
+		code, err = randomDigits(s.loginEmailCodeLength)
+		if err != nil {
+			return "", err
+		}
 	}
 	deliveryID, err := otpdelivery.NewDeliveryID()
 	if err != nil {
