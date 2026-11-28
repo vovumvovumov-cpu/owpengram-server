@@ -78,7 +78,8 @@ type tokenHeader struct {
 type tokenClaims struct {
 	Issuer        string          `json:"iss"`
 	Audience      json.RawMessage `json:"aud"`
-	Authorized    string          `json:"azp"`\n\tNonce         string          `json:"nonce"`
+	Authorized    string          `json:"azp"`
+\tNonce         string          `json:"nonce"`
 	Subject       string          `json:"sub"`
 	Email         string          `json:"email"`
 	EmailVerified bool            `json:"email_verified"`
@@ -113,7 +114,8 @@ func NewVerifier(cfg Config) (*Verifier, error) {
 	return &Verifier{clientID: cfg.ClientID, jwksURL: cfg.JWKSURL, client: cfg.HTTPClient, now: cfg.Now, skew: cfg.ClockSkew}, nil
 }
 
-// Verify validates the Google ID token and requires the nonce generated for this OAuth attempt.\nfunc (v *Verifier) Verify(ctx context.Context, raw, expectedNonce string) (Claims, error) {
+// Verify validates the Google ID token and requires the nonce generated for this OAuth attempt.
+func (v *Verifier) Verify(ctx context.Context, raw, expectedNonce string) (Claims, error) {
 	parts := strings.Split(raw, ".")
 	if len(parts) != 3 || len(raw) > 32<<10 {
 		return Claims{}, ErrInvalidToken
@@ -153,7 +155,8 @@ func NewVerifier(cfg Config) (*Verifier, error) {
 	now := v.now()
 	if (claims.Issuer != "https://accounts.google.com" && claims.Issuer != "accounts.google.com") ||
 		!validAudience(claims.Audience, v.clientID, claims.Authorized) ||
-		strings.TrimSpace(claims.Subject) == "" || len(claims.Subject) > 255 ||\n\t\texpectedNonce == "" || claims.Nonce == "" || claims.Nonce != expectedNonce ||
+		strings.TrimSpace(claims.Subject) == "" || len(claims.Subject) > 255 ||
+\t\texpectedNonce == "" || claims.Nonce == "" || claims.Nonce != expectedNonce ||
 		strings.TrimSpace(claims.Email) == "" || len(claims.Email) > 320 ||
 		!claims.EmailVerified || claims.IssuedAt <= 0 || claims.ExpiresAt <= 0 {
 		return Claims{}, ErrInvalidToken
@@ -186,7 +189,13 @@ func validAudience(raw json.RawMessage, expected, authorized string) bool {
 		}
 	}
 	// A token with multiple audiences must carry azp equal to this client.
-	if !found {\n\t\treturn false\n\t}\n\tif len(many) > 1 {\n\t\treturn authorized == expected\n\t}\n\treturn authorized == "" || authorized == expected
+	if !found {
+\t\treturn false
+\t}
+\tif len(many) > 1 {
+\t\treturn authorized == expected
+\t}
+\treturn authorized == "" || authorized == expected
 }
 
 func (v *Verifier) key(ctx context.Context, kid string, force bool) (*rsa.PublicKey, error) {
